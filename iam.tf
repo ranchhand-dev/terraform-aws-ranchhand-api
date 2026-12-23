@@ -12,6 +12,8 @@ data "aws_iam_policy_document" "lambda_assume" {
 resource "aws_iam_role" "api" {
   name               = "ranchhand-api"
   assume_role_policy = data.aws_iam_policy_document.lambda_assume.json
+
+  permissions_boundary = var.permissions_boundary == "" ? null : var.permissions_boundary
 }
 
 data "aws_iam_policy_document" "api" {

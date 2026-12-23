@@ -35,6 +35,11 @@ Pin `ref` to a release tag.
 | `cors_allow_origin`     | Origin allowed to call the API from a browser.                                       | `string` | n/a     | yes      |
 | `grafana_otlp_endpoint` | Grafana Cloud OTLP gateway URL. Leave empty to disable telemetry export.             | `string` | `""`    | no       |
 | `grafana_instance_id`   | Grafana Cloud stack instance ID, used as the OTLP basic-auth username.               | `string` | `""`    | no       |
+| `permissions_boundary`  | ARN of an IAM policy to set as the permissions boundary of the module's IAM role.    | `string` | `""`    | no       |
+
+The boundary must allow what the role needs: DynamoDB item actions on the table
+and its indexes, `logs:CreateLogStream` and `logs:PutLogEvents` on the Lambda
+log group, and `ssm:GetParameter` on `/ranchhand/grafana-otlp-token`.
 
 Telemetry export is enabled only when both Grafana inputs are set. The OTLP
 token is read from the SSM parameter `/ranchhand/grafana-otlp-token`, which the

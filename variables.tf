@@ -19,3 +19,9 @@ variable "grafana_instance_id" {
   type        = string
   default     = ""
 }
+
+variable "permissions_boundary" {
+  description = "ARN of an IAM policy to set as the permissions boundary of the module's IAM role. Leave empty for none."
+  type        = string
+  default     = ""
+}
