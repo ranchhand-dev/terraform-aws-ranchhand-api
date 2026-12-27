@@ -29,13 +29,17 @@ Pin `ref` to a release tag.
 
 ## Inputs
 
-| Name                    | Description                                                                          | Type     | Default | Required |
-|-------------------------|--------------------------------------------------------------------------------------|----------|---------|----------|
-| `lambda_zip_path`       | Path to the Lambda deployment package (zip). A change in its contents redeploys it.  | `string` | n/a     | yes      |
-| `cors_allow_origin`     | Origin allowed to call the API from a browser.                                       | `string` | n/a     | yes      |
-| `grafana_otlp_endpoint` | Grafana Cloud OTLP gateway URL. Leave empty to disable telemetry export.             | `string` | `""`    | no       |
-| `grafana_instance_id`   | Grafana Cloud stack instance ID, used as the OTLP basic-auth username.               | `string` | `""`    | no       |
-| `permissions_boundary`  | ARN of an IAM policy to set as the permissions boundary of the module's IAM role.    | `string` | `""`    | no       |
+| Name                    | Description                                                                          | Type           | Default | Required |
+|-------------------------|--------------------------------------------------------------------------------------|----------------|---------|----------|
+| `lambda_zip_path`       | Path to the Lambda deployment package (zip). A change in its contents redeploys it.  | `string`       | n/a     | yes      |
+| `cors_allow_origin`     | Origin allowed to call the API from a browser.                                       | `string`       | n/a     | yes      |
+| `grafana_otlp_endpoint` | Grafana Cloud OTLP gateway URL. Leave empty to disable telemetry export.             | `string`       | `""`    | no       |
+| `grafana_instance_id`   | Grafana Cloud stack instance ID, used as the OTLP basic-auth username.               | `string`       | `""`    | no       |
+| `permissions_boundary`  | ARN of an IAM policy to set as the permissions boundary of the module's IAM role.    | `string`       | `""`    | no       |
+| `enable_cognito`        | Create a Cognito user pool and a public PKCE app client.                             | `bool`         | `false` | no       |
+| `cognito_callback_urls` | OAuth callback URLs for the app client. Required when `enable_cognito` is true.      | `list(string)` | `[]`    | no       |
+| `cognito_logout_urls`   | Sign-out URLs for the app client.                                                    | `list(string)` | `[]`    | no       |
+| `cognito_domain_prefix` | Prefix for the hosted UI domain. Leave empty to create no domain.                    | `string`       | `""`    | no       |
 
 The boundary must allow what the role needs: DynamoDB item actions on the table
 and its indexes, `logs:CreateLogStream` and `logs:PutLogEvents` on the Lambda
@@ -45,12 +49,24 @@ Telemetry export is enabled only when both Grafana inputs are set. The OTLP
 token is read from the SSM parameter `/ranchhand/grafana-otlp-token`, which the
 module creates with a placeholder value; set the real value out of band.
 
+## Cognito
+
+With `enable_cognito = true` the module creates a user pool (email sign-in,
+admin-created users only, no self sign-up) and a public app client using the
+authorization code flow with PKCE and no client secret. Create users with `aws
+cognito-idp admin-create-user`.
+
 ## Outputs
 
-| Name                    | Description                               |
-|-------------------------|-------------------------------------------|
-| `api_endpoint`          | Base URL of the API.                      |
-| `access_log_group_name` | Name of the API Gateway access log group. |
+| Name                    | Description                                     |
+|-------------------------|-------------------------------------------------|
+| `api_endpoint`          | Base URL of the API.                            |
+| `access_log_group_name` | Name of the API Gateway access log group.       |
+| `cognito_user_pool_id`  | Cognito user pool ID (`null` if disabled).      |
+| `cognito_user_pool_arn` | Cognito user pool ARN (`null` if disabled).     |
+| `cognito_issuer`        | OIDC issuer URL (`null` if disabled).           |
+| `cognito_app_client_id` | Public PKCE app client ID (`null` if disabled). |
+| `cognito_domain`        | Hosted UI domain (`null` if no prefix).         |
 
 ## Resources
 
@@ -62,3 +78,4 @@ deploy the module at most once per AWS account and region.
 - DynamoDB table `ranchhand-herd` with the GSIs `number-index`, `status-index`,
   `sire-index` and `dam-index`
 - SSM parameter for the Grafana OTLP token
+- Optional (`enable_cognito`): Cognito user pool, public app client and hosted UI domain
