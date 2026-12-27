@@ -25,3 +25,32 @@ variable "permissions_boundary" {
   type        = string
   default     = ""
 }
+
+variable "enable_cognito" {
+  description = "Create a Cognito user pool and a public PKCE app client."
+  type        = bool
+  default     = false
+}
+
+variable "cognito_callback_urls" {
+  description = "OAuth callback URLs allowed for the Cognito app client. Required when enable_cognito is true."
+  type        = list(string)
+  default     = []
+
+  validation {
+    condition     = !var.enable_cognito || length(var.cognito_callback_urls) > 0
+    error_message = "cognito_callback_urls must not be empty when enable_cognito is true."
+  }
+}
+
+variable "cognito_logout_urls" {
+  description = "Sign-out URLs allowed for the Cognito app client."
+  type        = list(string)
+  default     = []
+}
+
+variable "cognito_domain_prefix" {
+  description = "Prefix for the Cognito hosted UI domain (<prefix>.auth.<region>.amazoncognito.com). Leave empty to create no domain."
+  type        = string
+  default     = ""
+}
