@@ -26,6 +26,9 @@ resource "aws_lambda_function" "api" {
       LOG_LEVEL  = "INFO"
       API_TOKEN  = random_password.api_token.result
 
+      # The app checks authorizer claims only when the JWT authorizer is on.
+      AUTH_REQUIRED = tostring(var.enable_cognito)
+
       CORS_ALLOW_ORIGIN = var.cors_allow_origin
     }, local.otel_env)
   }

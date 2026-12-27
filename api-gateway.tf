@@ -15,12 +15,50 @@ resource "aws_apigatewayv2_integration" "api" {
   payload_format_version = "2.0"
 }
 
+resource "aws_apigatewayv2_authorizer" "jwt" {
+  count = var.enable_cognito ? 1 : 0
+
+  api_id           = aws_apigatewayv2_api.api.id
+  name             = "ranchhand-cognito"
+  authorizer_type  = "JWT"
+  identity_sources = ["$request.header.Authorization"]
+
+  jwt_configuration {
+    issuer   = "https://${aws_cognito_user_pool.api[0].endpoint}"
+    audience = [aws_cognito_user_pool_client.app[0].id]
+  }
+}
+
 # Routing is done by Powertools inside the Lambda (including the 404 for
 # unknown paths), so every request is forwarded through a catch-all route.
+# With Cognito enabled the route requires a valid JWT.
 resource "aws_apigatewayv2_route" "default" {
   api_id    = aws_apigatewayv2_api.api.id
   route_key = "$default"
   target    = "integrations/${aws_apigatewayv2_integration.api.id}"
+
+  authorization_type = var.enable_cognito ? "JWT" : "NONE"
+  authorizer_id      = one(aws_apigatewayv2_authorizer.jwt[*].id)
+}
+
+# CORS preflight requests carry no Authorization header, so OPTIONS stays
+# unauthenticated. A more specific route wins over $default.
+resource "aws_apigatewayv2_route" "options" {
+  count = var.enable_cognito ? 1 : 0
+
+  api_id             = aws_apigatewayv2_api.api.id
+  route_key          = "OPTIONS /{proxy+}"
+  target             = "integrations/${aws_apigatewayv2_integration.api.id}"
+  authorization_type = "NONE"
+}
+
+resource "aws_apigatewayv2_route" "options_root" {
+  count = var.enable_cognito ? 1 : 0
+
+  api_id             = aws_apigatewayv2_api.api.id
+  route_key          = "OPTIONS /"
+  target             = "integrations/${aws_apigatewayv2_integration.api.id}"
+  authorization_type = "NONE"
 }
 
 resource "aws_apigatewayv2_stage" "default" {
