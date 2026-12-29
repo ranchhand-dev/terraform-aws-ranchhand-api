@@ -10,7 +10,7 @@ a zip package built from it.
 
 ```hcl
 module "api" {
-  source = "git::https://github.com/ranchhand-dev/terraform-aws-ranchhand-api.git?ref=v0.1.0"
+  source = "git::https://github.com/ranchhand-dev/terraform-aws-ranchhand-api.git?ref=v0.4.0"
 
   lambda_zip_path   = "${path.module}/.build/api.zip"
   cors_allow_origin = "https://app.example.com"
@@ -56,6 +56,11 @@ admin-created users only, no self sign-up) and a public app client using the
 authorization code flow with PKCE and no client secret. Create users with `aws
 cognito-idp admin-create-user`.
 
+The API's `$default` route then uses a JWT authorizer that validates Cognito
+*access* tokens (issuer and `client_id`); send `Authorization: Bearer <token>`.
+`OPTIONS` routes stay unauthenticated so CORS preflight works. The Lambda gets
+`AUTH_REQUIRED=true` (`false` when Cognito is disabled).
+
 ## Outputs
 
 | Name                    | Description                                     |
@@ -74,8 +79,9 @@ Resource names are fixed (for example `ranchhand-api` and `ranchhand-herd`), so
 deploy the module at most once per AWS account and region.
 
 - Lambda function (arm64, python3.13) with its IAM role and log group
-- API Gateway HTTP API with a catch-all route and access logging
+- API Gateway HTTP API with a catch-all route, access logging and, with
+  Cognito enabled, a JWT authorizer
 - DynamoDB table `ranchhand-herd` with the GSIs `number-index`, `status-index`,
   `sire-index` and `dam-index`
 - SSM parameter for the Grafana OTLP token
-- Optional (`enable_cognito`): Cognito user pool, public app client and hosted UI domain
+- Optional: Cognito user pool, public app client and hosted UI domain
